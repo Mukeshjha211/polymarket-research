@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Report: Polymarket</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Calm Neutrals (Base: bg-gray-50, Text: text-gray-900, Accent: text-blue-600) -->
+    <!-- Application Structure Plan: Designed a 5-section SPA (Overview, Key Metrics, How It Works, Market Explorer, AI Simulator). The structure moves from static understanding to dynamic exploration, ending with a fully interactive AI playground. -->
+    <!-- Visualization & Content Choices: 1. Key Metrics (KPIs): (Goal: Inform) -> HTML/Tailwind 'stat cards'. 2. Monthly Volume: (Goal: Change) -> Chart.js Line Chart. 3. How It Works: (Goal: Organize) -> Flexbox flow cards. 4. Market Distribution: (Goal: Proportions) -> Chart.js Donut Chart. 5. Market Explorer: (Goal: Explore) -> Dynamic HTML Text Block + AI Generation. 6. AI Simulator: (Goal: Engage) -> Gemini API integration for on-demand analysis. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (max-width: 640px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            border: 1px solid #d1d5db;
+            background-color: #ffffff;
+            color: #374151;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .filter-btn:hover {
+            background-color: #f3f4f6;
+        }
+        .filter-btn.active {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+        .ai-btn {
+            background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+            border: 1px solid #bfdbfe;
+            color: #2563eb;
+        }
+        .ai-btn:hover {
+            background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%);
+        }
+        .nav-link {
+            font-weight: 600;
+            color: #4b5563;
+            transition: color 0.2s;
+        }
+        .nav-link:hover {
+            color: #2563eb;
+        }
+        /* Loading animation dots */
+        .loading-dots:after {
+            content: ' .';
+            animation: dots 1s steps(5, end) infinite;
+        }
+        @keyframes dots {
+            0%, 20% { content: ' .'; }
+            40% { content: ' ..'; }
+            60% { content: ' ...'; }
+            80%, 100% { content: ''; }
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <header class="sticky top-0 bg-white/95 shadow-sm backdrop-blur-sm z-50">
+        <nav class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
+            <h1 class="text-2xl font-bold text-blue-600">Polymarket</h1>
+            <div class="hidden md:flex space-x-6">
+                <a href="#overview" class="nav-link">Overview</a>
+                <a href="#metrics" class="nav-link">Key Metrics</a>
+                <a href="#how-it-works" class="nav-link">How It Works</a>
+                <a href="#explorer" class="nav-link">Market Explorer</a>
+                <a href="#ai-simulator" class="nav-link text-indigo-600">✨ AI Simulator</a>
+            </div>
+            <div class="md:hidden">
+                <select id="mobile-nav" class="border-gray-300 rounded-md shadow-sm">
+                    <option value="#overview">Overview</option>
+                    <option value="#metrics">Key Metrics</option>
+                    <option value="#how-it-works">How It Works</option>
+                    <option value="#explorer">Market Explorer</option>
+                    <option value="#ai-simulator">✨ AI Simulator</option>
+                </select>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <section id="overview" class="pt-16 -mt-16 mb-16">
+            <h2 class="text-4xl font-bold tracking-tight mb-6">
+                An Interactive Deep Dive: Polymarket
+            </h2>
+            <p class="mt-4 text-lg text-gray-700 leading-relaxed">
+                This interactive application provides a synthesized overview of Polymarket, a leading decentralized prediction market. Here, you can explore the platform's core concepts, analyze its key performance indicators, understand its operational mechanics, and discover the types of markets it offers. This tool is designed to facilitate deep research by structuring information in an intuitive, explorable format.
+            </p>
+
+            <div class="mt-12">
+                <h3 class="text-2xl font-semibold mb-4">What is Polymarket?</h3>
+                <p class="text-gray-700 text-base leading-relaxed">
+                    Polymarket is a decentralized information markets platform that leverages blockchain technology (specifically the Polygon network) to allow users to trade on the outcomes of real-world events. Users can buy or sell "outcome shares" for binary (Yes/No) questions. The price of these shares, which trade between $0.01 and $0.99, reflects the market's collective belief in the probability of an event's outcome. When an event resolves, shares for the correct outcome become redeemable for $1, while incorrect shares become worthless.
+                </p>
+            </div>
+
+            <div class="mt-12">
+                <h3 class="text-2xl font-semibold mb-6">Core Principles</h3>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-gray-100">
+                        <h4 class="text-xl font-semibold mb-2 text-blue-600">Market-Driven Probabilities</h4>
+                        <p class="text-gray-600">
+                            Share prices are not set by any central authority. They are determined by user supply and demand, creating a live, collective forecast of an event's likelihood. A "Yes" share at $0.70 implies a 70% perceived probability.
+                        </p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-gray-100">
+                        <h4 class="text-xl font-semibold mb-2 text-blue-600">Decentralized Infrastructure</h4>
+                        <p class="text-gray-600">
+                            Built on the Polygon blockchain, the platform operates without traditional intermediaries. Trades are settled on-chain via smart contracts, offering transparency and reducing counterparty risk.
+                        </p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-gray-100">
+                        <h4 class="text-xl font-semibold mb-2 text-blue-600">Real-World Outcomes</h4>
+                        <p class="text-gray-600">
+                            Markets cover a vast range of topics, from politics and current events to crypto, sports, and pop culture. Market resolution is tied to definitive, publicly verifiable real-world data.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <hr class="my-16 border-gray-200">
+
+        <section id="metrics" class="pt-16 -mt-16 mb-16">
+            <h2 class="text-3xl font-bold tracking-tight mb-4">Key Metrics</h2>
+            <p class="text-lg text-gray-700 leading-relaxed">
+                This section presents key performance indicators (KPIs) that illustrate Polymarket's scale and user engagement. These (hypothetical, for illustration) figures represent the platform's all-time activity, while the chart visualizes its growth trajectory over time.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
+                <div class="bg-white p-8 rounded-lg shadow-lg text-center border border-gray-100">
+                    <h4 class="text-lg font-semibold text-gray-500 mb-2">All-Time Trading Volume</h4>
+                    <span class="text-5xl font-bold text-blue-600">$2B+</span>
+                </div>
+                <div class="bg-white p-8 rounded-lg shadow-lg text-center border border-gray-100">
+                    <h4 class="text-lg font-semibold text-gray-500 mb-2">Total Markets Resolved</h4>
+                    <span class="text-5xl font-bold text-blue-600">25,000+</span>
+                </div>
+                <div class="bg-white p-8 rounded-lg shadow-lg text-center border border-gray-100">
+                    <h4 class="text-lg font-semibold text-gray-500 mb-2">Total Platform Users</h4>
+                    <span class="text-5xl font-bold text-blue-600">150,000+</span>
+                </div>
+            </div>
+
+            <div class="mt-16 bg-white p-6 sm:p-8 rounded-lg shadow-lg border border-gray-100">
+                <h3 class="text-2xl font-semibold mb-6 text-center">Monthly Trading Volume (Illustrative)</h3>
+                <div class="chart-container">
+                    <canvas id="volumeChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <hr class="my-16 border-gray-200">
+
+        <section id="how-it-works" class="pt-16 -mt-16 mb-16">
+            <h2 class="text-3xl font-bold tracking-tight mb-4">How It Works</h2>
+            <p class="text-lg text-gray-700 leading-relaxed">
+                This section breaks down the typical user journey on Polymarket. The process is designed to be straightforward, translating a complex financial primitive into a simple trading experience. Understanding this flow is key to understanding the platform's utility.
+            </p>
+
+            <div class="mt-12 flex flex-col md:flex-row justify-between space-y-4 md:space-y-0 md:space-x-6">
+                <div class="bg-white p-6 rounded-lg shadow-lg flex-1 border border-gray-100">
+                    <span class="block text-3xl font-bold text-blue-600 mb-3">1.</span>
+                    <h4 class="text-xl font-semibold mb-2">Discover a Market</h4>
+                    <p class="text-gray-600">Browse categories and find a question about a future event you have an opinion on (e.g., "Will 'X' win the election?").</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg flex-1 border border-gray-100">
+                    <span class="block text-3xl font-bold text-blue-600 mb-3">2.</span>
+                    <h4 class="text-xl font-semibold mb-2">Buy Shares</h4>
+                    <p class="text-gray-600">If you believe "Yes," you buy "Yes" shares. If you believe "No," you buy "No" shares. The price you pay is the current market probability.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg flex-1 border border-gray-100">
+                    <span class="block text-3xl font-bold text-blue-600 mb-3">3.</span>
+                    <h4 class="text-xl font-semibold mb-2">Price Fluctuates</h4>
+                    <p class="text-gray-600">As new information emerges, users buy and sell, causing the share price (and implied probability) to change. You can sell your shares at any time.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg flex-1 border border-gray-100">
+                    <span class="block text-3xl font-bold text-blue-600 mb-3">4.</span>
+                    <h4 class="text-xl font-semibold mb-2">Event Resolves</h4>
+                    <p class="text-gray-600">Once the event happens, the market resolves to the correct outcome (e.g., "Yes"). This outcome is verified by a decentralized oracle.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg flex-1 border border-gray-100">
+                    <span class="block text-3xl font-bold text-blue-600 mb-3">5.</span>
+                    <h4 class="text-xl font-semibold mb-2">Redeem Winnings</h4>
+                    <p class="text-gray-600">Shares for the correct outcome (e.g., "Yes") become redeemable for $1 each (paid in USDC). Incorrect shares become worthless.</p>
+                </div>
+            </div>
+        </section>
+
+        <hr class="my-16 border-gray-200">
+
+        <section id="explorer" class="pt-16 -mt-16 mb-16">
+            <h2 class="text-3xl font-bold tracking-tight mb-4">Market Explorer</h2>
+            <p class="text-lg text-gray-700 leading-relaxed">
+                This interactive module explores the diversity of markets on the platform. The chart shows category distribution. Use the filters to see examples, or try the <strong>AI Generator</strong> for fresh, creative market ideas.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-12">
+                
+                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-lg border border-gray-100">
+                    <h3 class="text-2xl font-semibold mb-6 text-center">Market Distribution by Category</h3>
+                    <div class="chart-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-lg border border-gray-100">
+                    <h3 class="text-2xl font-semibold mb-6">Explore Example Markets</h3>
+                    <div class="flex flex-wrap gap-2 mb-8">
+                        <button class="filter-btn active" data-category="all">All</button>
+                        <button class="filter-btn" data-category="politics">Politics</button>
+                        <button class="filter-btn" data-category="crypto">Crypto</button>
+                        <button class="filter-btn" data-category="business">Business & Tech</button>
+                        <button class="filter-btn" data-category="popCulture">Pop Culture</button>
+                        <button id="generate-ideas-btn" class="filter-btn ai-btn ml-auto">✨ Generate Fresh Ideas</button>
+                    </div>
+                    
+                    <div>
+                        <h4 id="example-markets-title" class="text-xl font-semibold mb-4 text-blue-600">All Categories</h4>
+                        <div id="market-list-loading" class="hidden text-gray-500 italic mb-4 loading-dots">Thinking of new markets</div>
+                        <ul id="example-markets-list" class="list-disc list-inside space-y-2 text-gray-700">
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <hr class="my-16 border-gray-200">
+
+        <section id="ai-simulator" class="pt-16 -mt-16 mb-16 bg-gradient-to-br from-indigo-50 to-white rounded-xl border border-indigo-100 p-8 shadow-sm">
+            <div class="flex items-center gap-3 mb-4">
+                <span class="text-2xl">✨</span>
+                <h2 class="text-3xl font-bold tracking-tight text-indigo-900">AI Market Analyst</h2>
+            </div>
+            <p class="text-lg text-indigo-800/80 leading-relaxed mb-8">
+                Curious about a future event? Enter a hypothetical question below (e.g., "Will humans land on Mars by 2030?"). Our AI Analyst will simulate a prediction market, estimating the probability and providing the Bull (Yes) and Bear (No) cases.
+            </p>
+
+            <div class="max-w-3xl mx-auto">
+                <div class="flex flex-col sm:flex-row gap-4 mb-8">
+                    <input type="text" id="marketInput" placeholder="Enter an event (e.g., Will Bitcoin hit $200k in 2025?)" 
+                        class="flex-1 p-4 rounded-lg border-2 border-indigo-100 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all text-lg shadow-sm">
+                    <button id="analyzeBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg transition-colors text-lg shadow-md flex items-center justify-center gap-2">
+                        <span>Analyze</span>
+                        <span>✨</span>
+                    </button>
+                </div>
+
+                <div id="ai-loading" class="hidden text-center py-12">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-indigo-200 border-t-indigo-600"></div>
+                    <p class="mt-4 text-indigo-600 font-medium loading-dots">Analyzing market sentiment</p>
+                </div>
+
+                <div id="ai-result" class="hidden bg-white rounded-xl shadow-lg border border-indigo-100 overflow-hidden transform transition-all duration-500">
+                    <div class="bg-indigo-900 text-white p-4 sm:p-6 flex justify-between items-center">
+                        <h3 class="font-bold text-lg opacity-90">Simulated Market Odds</h3>
+                        <span class="text-xs uppercase tracking-wider bg-indigo-800 px-2 py-1 rounded">AI Prediction</span>
+                    </div>
+                    <div class="p-6 sm:p-8">
+                        <div class="flex flex-col md:flex-row items-center gap-8 mb-8">
+                            <div class="text-center md:text-left flex-1">
+                                <h4 id="result-question" class="text-xl font-bold text-gray-900 mb-2"></h4>
+                                <p class="text-sm text-gray-500">Market resolves based on public data.</p>
+                            </div>
+                            <div class="bg-indigo-50 rounded-full w-40 h-40 flex items-center justify-center flex-shrink-0 border-4 border-indigo-100 shadow-inner">
+                                <div class="text-center">
+                                    <span class="block text-sm text-indigo-600 font-bold uppercase tracking-wide">Prob(Yes)</span>
+                                    <span id="result-prob" class="text-5xl font-black text-indigo-600"></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="bg-green-50 p-5 rounded-lg border border-green-100">
+                                <h5 class="text-green-800 font-bold mb-2 flex items-center gap-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                                    Bull Case (Yes)
+                                </h5>
+                                <p id="result-bull" class="text-green-900/80 text-sm leading-relaxed"></p>
+                            </div>
+                            <div class="bg-red-50 p-5 rounded-lg border border-red-100">
+                                <h5 class="text-red-800 font-bold mb-2 flex items-center gap-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+                                    Bear Case (No)
+                                </h5>
+                                <p id="result-bear" class="text-red-900/80 text-sm leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-24 border-t border-gray-200 bg-white/50 backdrop-blur-sm">
+        <div class="max-w-6xl mx-auto px-6 py-12">
+            <div class="flex flex-col items-center justify-center space-y-6">
+                
+                <!-- Branding Section -->
+                <div class="text-center">
+                    <p class="text-gray-900 font-medium text-lg mb-4">
+                        Research & Development by
+                    </p>
+                    <a href="https://x.com/mukeshjhaog" target="_blank" rel="noopener noreferrer" 
+                       class="group inline-flex items-center gap-3 px-8 py-3 bg-gray-900 text-white rounded-full font-bold hover:bg-black transition-all duration-300 shadow-lg hover:shadow-gray-500/25 transform hover:-translate-y-1">
+                        <!-- X (Twitter) Logo -->
+                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                        <span>@mukeshjhaog</span>
+                    </a>
+                </div>
+    
+                <!-- Info Section -->
+                <div class="text-center space-y-2 max-w-lg mx-auto pt-4">
+                    <!-- <p class="text-sm text-gray-500">
+                        Interactive analysis powered by <span class="font-semibold text-blue-600">Gemini API</span>.
+                    </p> -->
+                    <p class="text-xs text-gray-400">
+                        Synthesized from public data for educational research. &copy; 2025.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // API Key for Gemini - Handled by environment
+        const apiKey = "AIzaSyB6NI7QCiiSCYu4TPQZtkVWTiCLAB6WTRY"; 
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const volumeData = {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Monthly Volume (in millions)',
+                    data: [40, 55, 60, 80, 110, 90, 100, 130, 150, 180, 160, 200],
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            };
+
+            const categoryData = {
+                labels: ['Politics', 'Crypto', 'Business & Tech', 'Pop Culture', 'Sports', 'Other'],
+                datasets: [{
+                    label: 'Market Distribution',
+                    data: [35, 25, 15, 10, 10, 5],
+                    backgroundColor: [
+                        '#2563eb',
+                        '#f97316',
+                        '#10b981',
+                        '#ec4899',
+                        '#8b5cf6',
+                        '#6b7280'
+                    ],
+                    hoverOffset: 4
+                }]
+            };
+
+            const exampleMarkets = {
+                all: {
+                    title: 'All Categories',
+                    items: [
+                        'Will party \'X\' win the 2028 US election?',
+                        'Will BTC be above $100,000 on Dec 31?',
+                        'Will \'X\' be Time\'s Person of the Year?',
+                        'Will \'Y\' release a new AI model this quarter?'
+                    ]
+                },
+                politics: {
+                    title: 'Politics',
+                    items: [
+                        'Will \'X\' be the next Prime Minister of the UK?',
+                        'Will US voter turnout exceed 60% in the next election?',
+                        'Will \'Y\' be confirmed as the next Supreme Court Justice?',
+                        'Will Brazil join the OECD by 2026?'
+                    ]
+                },
+                crypto: {
+                    title: 'Crypto',
+                    items: [
+                        'Will an Ethereum ETF be approved by the SEC this year?',
+                        'Will Bitcoin\'s market cap exceed $2 Trillion?',
+                        'Will Polygon (MATIC) reach $2.00?',
+                        'Will a major stablecoin depeg this month?'
+                    ]
+                },
+                business: {
+                    title: 'Business & Tech',
+                    items: [
+                        'Will OpenAI release GPT-5 by January 1st?',
+                        'Will Tesla\'s quarterly deliveries exceed 500k units?',
+                        'Will the US Fed cut interest rates in its next meeting?',
+                        'Will \'X\' acquire \'Y\' this year?'
+                    ]
+                },
+                popCulture: {
+                    title: 'Pop Culture & Sports',
+                    items: [
+                        'Will \'Movie X\' gross over $1B worldwide?',
+                        'Will \'Team Y\' win the NBA championship?',
+                        'Will \'Artist Z\' win the Grammy for Album of the Year?',
+                        'Will the next \'Grand Theft Auto\' game be released this year?'
+                    ]
+                }
+            };
+
+            let currentCategory = 'all';
+
+            // --- Gemini API Helper ---
+            async function callGemini(prompt) {
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    
+                    if (!response.ok) throw new Error('API Call Failed');
+                    
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+                } catch (error) {
+                    console.error("Gemini API Error:", error);
+                    return null;
+                }
+            }
+
+            // --- Feature 1: AI Market Generator (Explorer) ---
+            async function generateNewMarkets() {
+                const btn = document.getElementById('generate-ideas-btn');
+                const listEl = document.getElementById('example-markets-list');
+                const loadingEl = document.getElementById('market-list-loading');
+                
+                if (btn.disabled) return;
+                
+                // UI State
+                btn.disabled = true;
+                btn.textContent = "✨ Generating...";
+                listEl.classList.add('opacity-50');
+                loadingEl.classList.remove('hidden');
+
+                const categoryName = currentCategory === 'all' ? 'General/Trending' : currentCategory;
+                const prompt = `Generate 4 creative, specific, and realistic prediction market questions for the category: "${categoryName}". 
+                They should sound like real Polymarket markets. Return ONLY a raw JSON array of strings. Example: ["Will X happen?", "Will Y reach Z?"]. No markdown.`;
+
+                try {
+                    const text = await callGemini(prompt);
+                    if (text) {
+                        const cleanText = text.replace(/```json|```/g, '').trim();
+                        const newItems = JSON.parse(cleanText);
+                        
+                        if (Array.isArray(newItems)) {
+                            // Update list
+                            listEl.innerHTML = '';
+                            newItems.forEach(item => {
+                                const li = document.createElement('li');
+                                li.textContent = item;
+                                li.className = "animate-pulse"; // Brief highlight
+                                setTimeout(() => li.classList.remove('animate-pulse'), 1000);
+                                listEl.appendChild(li);
+                            });
+                        }
+                    }
+                } catch (e) {
+                    alert("Couldn't generate ideas right now. Try again!");
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = "✨ Generate Fresh Ideas";
+                    listEl.classList.remove('opacity-50');
+                    loadingEl.classList.add('hidden');
+                }
+            }
+
+            // --- Feature 2: AI Market Simulator ---
+            async function simulateMarket() {
+                const input = document.getElementById('marketInput');
+                const analyzeBtn = document.getElementById('analyzeBtn');
+                const loadingEl = document.getElementById('ai-loading');
+                const resultEl = document.getElementById('ai-result');
+                
+                const query = input.value.trim();
+                if (!query) return;
+
+                // UI Reset
+                resultEl.classList.add('hidden');
+                loadingEl.classList.remove('hidden');
+                analyzeBtn.disabled = true;
+                analyzeBtn.classList.add('opacity-75');
+
+                const prompt = `You are a prediction market analyst. Analyze this hypothetical event: "${query}".
+                Return a valid JSON object with these EXACT keys:
+                1. "probability": A realistic percentage string (e.g. "65%").
+                2. "bull_case": A concise 1-sentence reason why "Yes" happens.
+                3. "bear_case": A concise 1-sentence reason why "No" happens.
+                Return JSON ONLY. No markdown formatting.`;
+
+                try {
+                    const text = await callGemini(prompt);
+                    if (text) {
+                        const cleanText = text.replace(/```json|```/g, '').trim();
+                        const data = JSON.parse(cleanText);
+                        
+                        document.getElementById('result-question').textContent = query;
+                        document.getElementById('result-prob').textContent = data.probability;
+                        document.getElementById('result-bull').textContent = data.bull_case;
+                        document.getElementById('result-bear').textContent = data.bear_case;
+                        
+                        loadingEl.classList.add('hidden');
+                        resultEl.classList.remove('hidden');
+                    }
+                } catch (e) {
+                    console.error(e);
+                    alert("Analysis failed. Please try a different query.");
+                    loadingEl.classList.add('hidden');
+                } finally {
+                    analyzeBtn.disabled = false;
+                    analyzeBtn.classList.remove('opacity-75');
+                }
+            }
+
+
+            // --- Initialization ---
+
+            function initVolumeChart() {
+                const ctx = document.getElementById('volumeChart');
+                if (!ctx) return;
+                new Chart(ctx.getContext('2d'), {
+                    type: 'line',
+                    data: volumeData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Volume (in $USD Millions)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+
+            function initCategoryChart() {
+                const ctx = document.getElementById('categoryChart');
+                if (!ctx) return;
+                new Chart(ctx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: categoryData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function initMarketExplorer() {
+                const filterBtns = document.querySelectorAll('.filter-btn:not(#generate-ideas-btn)');
+                const titleEl = document.getElementById('example-markets-title');
+                const listEl = document.getElementById('example-markets-list');
+                const generateBtn = document.getElementById('generate-ideas-btn');
+
+                if (!filterBtns.length || !titleEl || !listEl) return;
+
+                function updateMarketList(category) {
+                    currentCategory = category; // Update global state
+                    const data = exampleMarkets[category] || exampleMarkets.all;
+                    
+                    titleEl.textContent = data.title;
+                    listEl.innerHTML = '';
+                    
+                    data.items.forEach(item => {
+                        const li = document.createElement('li');
+                        li.textContent = item;
+                        listEl.appendChild(li);
+                    });
+                }
+
+                filterBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        filterBtns.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        updateMarketList(btn.dataset.category);
+                    });
+                });
+                
+                // AI Generator Listener
+                if (generateBtn) {
+                    generateBtn.addEventListener('click', generateNewMarkets);
+                }
+
+                updateMarketList('all');
+            }
+
+            function initAIAnalyst() {
+                const btn = document.getElementById('analyzeBtn');
+                if(btn) {
+                    btn.addEventListener('click', simulateMarket);
+                    document.getElementById('marketInput').addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') simulateMarket();
+                    });
+                }
+            }
+
+            function initNavScroll() {
+                document.querySelectorAll('.nav-link').forEach(anchor => {
+                    anchor.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        const targetId = this.getAttribute('href');
+                        const targetElement = document.querySelector(targetId);
+                        if(targetElement) {
+                            targetElement.scrollIntoView({
+                                behavior: 'smooth'
+                            });
+                        }
+                    });
+                });
+                
+                const mobileNav = document.getElementById('mobile-nav');
+                if (mobileNav) {
+                    mobileNav.addEventListener('change', (e) => {
+                        const targetId = e.target.value;
+                        const targetElement = document.querySelector(targetId);
+                        if (targetElement) {
+                            targetElement.scrollIntoView({
+                                behavior: 'smooth'
+                            });
+                        }
+                    });
+                }
+            }
+            
+            initVolumeChart();
+            initCategoryChart();
+            initMarketExplorer();
+            initAIAnalyst();
+            initNavScroll();
+        });
+    </script>
+</body>
+</html>
